@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" class="dark">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BLOODMOVIE</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>if(!window.supabase){document.write('<scr'+'ipt src="https://unpkg.com/@supabase/supabase-js@2"><\/scr'+'ipt>');}</script>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
+  <style>
+    :root{--p:#E50914;} body{font-family:sans-serif;background:#07070B;color:#fff;margin:0;user-select:none;overflow-x:hidden;}
+    .no-scrollbar::-webkit-scrollbar{display:none;}
+    @keyframes float1{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-30px,40px) scale(1.2)}}
+    @keyframes float2{0%,100%{transform:translate(0,0) scale(1.1)}50%{transform:translate(35px,-30px) scale(0.9)}}
+    .orb1{animation:float1 9s ease-in-out infinite;} .orb2{animation:float2 12s ease-in-out infinite;}
+  </style>
+</head>
+<body class="min-h-screen pb-28 relative">
+  <div id="appSplash" style="position:fixed;inset:0;z-index:99;background:#07070B;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .35s">
+    <div style="width:78px;height:78px;border-radius:24px;background:radial-gradient(circle,rgba(229,9,20,.45),transparent 70%);display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.15);margin-bottom:14px"><svg width="36" height="36" viewBox="0 0 24 24" fill="#E50914"><path d="M8 5v14l11-7z"/></svg></div>
+    <div id="spTitle" style="font-size:26px;font-weight:900;letter-spacing:2px;color:#E50914">BLOODMOVIE</div>
+    <div id="spSub" style="font-size:12px;color:#9CA3AF;margin-top:6px">سینمای اختصاصی شما</div>
+  </div>
+
+  <div id="glassOrbs" class="fixed inset-0 pointer-events-none overflow-hidden z-0">
+    <div class="orb1 absolute -top-24 -right-24 w-80 h-80 rounded-full blur-3xl opacity-35" style="background:var(--p)"></div>
+    <div class="orb2 absolute top-1/3 -left-28 w-80 h-80 rounded-full blur-3xl opacity-25" style="background:#b91c1c"></div>
+    <div class="orb1 absolute -bottom-24 right-1/4 w-72 h-72 rounded-full blur-3xl opacity-20" style="background:var(--p)"></div>
+  </div>
+
+  <div id="netBanner" class="hidden fixed top-16 inset-x-3 z-50 rounded-2xl bg-rose-600/95 backdrop-blur-xl px-4 py-2.5 flex justify-between items-center text-xs font-bold shadow-2xl">
+    <span>اتصال اینترنت شما قطع است</span><button onclick="boot()" class="bg-white/20 px-3 py-1 rounded-lg">تلاش مجدد</button>
+  </div>
+
+  <div id="maintBox" class="hidden min-h-screen flex flex-col items-center justify-center p-6 text-center relative z-10"><h1 class="text-3xl font-black text-red-600 mb-2">BLOODMOVIE</h1><p id="maintMsg" class="text-sm text-gray-300"></p></div>
+
+  <div id="mainApp" class="relative z-10">
+    <header class="sticky top-0 z-20 h-16 flex items-center justify-between px-4 bg-[#07070B]/75 backdrop-blur-2xl border-b border-white/10">
+      <div class="flex items-center gap-3"><img id="brandLogo" class="hidden w-10 h-10 rounded-xl object-cover ring-1 ring-white/20" /><div><div class="flex items-center gap-2"><span id="brandName" class="text-xl font-black tracking-wide leading-none" style="color:var(--p)">BLOODMOVIE</span><span id="netDot" class="w-2 h-2 rounded-full bg-emerald-500"></span></div><div id="brandTag" class="text-[11px] text-gray-400 mt-0.5"></div></div></div>
+      <div class="flex gap-2">
+        <button onclick="boot()" class="w-10 h-10 rounded-xl bg-white/10 backdrop-blur-md ring-1 ring-white/15 flex items-center justify-center"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
+        <button onclick="switchTab('search')" class="w-10 h-10 rounded-xl bg-white/10 backdrop-blur-md ring-1 ring-white/15 flex items-center justify-center"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></button>
+      </div>
+    </header>
+
+    <main class="p-4 max-w-2xl mx-auto">
+      <div id="pane-home" class="p-pane space-y-6"></div>
+      <div id="pane-search" class="p-pane hidden space-y-3">
+        <div class="flex gap-2"><input id="searchInput" oninput="renderSearch()" placeholder="نام فیلم، سریال، بازیگر یا کارگردان..." class="flex-1 rounded-2xl bg-white/[0.07] backdrop-blur-xl ring-1 ring-white/15 p-3 text-sm outline-none" /><button onclick="$('advBox').classList.toggle('hidden')" class="px-4 rounded-2xl bg-white/10 backdrop-blur-xl ring-1 ring-white/15 text-xs font-bold">فیلتر</button></div>
+        <div id="advBox" class="hidden rounded-2xl bg-white/[0.06] backdrop-blur-xl ring-1 ring-white/15 p-3 grid grid-cols-2 gap-2">
+          <select id="fCountry" onchange="renderSearch()" class="rounded-xl bg-black/60 ring-1 ring-white/10 p-2 text-xs"></select><select id="fCat" onchange="renderSearch()" class="rounded-xl bg-black/60 ring-1 ring-white/10 p-2 text-xs"></select>
+          <input id="fYear" type="number" oninput="renderSearch()" placeholder="سال ساخت" class="rounded-xl bg-black/60 ring-1 ring-white/10 p-2 text-xs" /><select id="fMinImdb" onchange="renderSearch()" class="rounded-xl bg-black/60 ring-1 ring-white/10 p-2 text-xs"><option value="">همه امتیازها</option><option value="6">IMDb +6</option><option value="7">IMDb +7</option><option value="8">IMDb +8</option></select>
+          <select id="fSort" onchange="renderSearch()" class="rounded-xl bg-black/60 ring-1 ring-white/10 p-2 text-xs"><option value="new">جدیدترین</option><option value="imdb">بیشترین امتیاز</option><option value="views">پربازدیدترین</option><option value="year">سال ساخت</option></select><button onclick="resetFilters()" class="rounded-xl bg-red-600/30 text-red-300 text-xs font-bold">پاک کردن فیلتر</button>
+        </div>
+        <div class="flex gap-2"><button onclick="S.sType='all';renderSearch()" class="px-4 py-1.5 rounded-xl bg-white/10 text-xs font-bold">همه</button><button onclick="S.sType='movie';renderSearch()" class="px-4 py-1.5 rounded-xl bg-white/10 text-xs font-bold">فیلم</button><button onclick="S.sType='series';renderSearch()" class="px-4 py-1.5 rounded-xl bg-white/10 text-xs font-bold">سریال</button></div>
+        <div id="genreChips" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+        <div id="searchResults" class="grid grid-cols-3 gap-3 pt-1"></div>
+      </div>
+
+      <div id="pane-list" class="p-pane hidden space-y-5"><h2 class="font-extrabold text-base">علاقه‌مندی‌ها</h2><div id="favListBox" class="space-y-2.5"></div><h2 class="font-extrabold text-base pt-2">تاریخچه تماشا</h2><div id="histListBox" class="space-y-2.5"></div></div>
+      <div id="pane-req" class="p-pane hidden space-y-4">
+        <h2 class="font-extrabold text-base">درخواست فیلم یا گزارش خرابی لینک</h2>
+        <div class="rounded-3xl bg-white/[0.06] backdrop-blur-xl ring-1 ring-white/15 p-4 space-y-3">
+          <select id="reqType" class="w-full rounded-xl bg-black/50 p-2.5 text-xs"><option value="request">درخواست فیلم یا سریال جدید</option><option value="broken_link">گزارش خرابی لینک پخش یا دانلود</option></select>
+          <input id="reqTitle" placeholder="نام فیلم یا سریال" class="w-full rounded-xl bg-black/50 p-2.5 text-xs" />
+          <textarea id="reqMsg" rows="3" placeholder="توضیحات شما..." class="w-full rounded-xl bg-black/50 p-2.5 text-xs"></textarea>
+          <button onclick="submitReq()" style="background:var(--p)" class="w-full py-2.5 rounded-xl text-xs font-bold">ارسال به مدیر</button>
+        </div>
+        <div id="myReqsList" class="space-y-2"></div>
+      </div>
+      <div id="pane-profile" class="p-pane hidden space-y-4"><div id="profileBox"></div><div id="profileDonateBox"></div><button onclick="toggleLang()" class="w-full bg-white/[0.06] backdrop-blur-xl ring-1 ring-white/15 p-4 rounded-2xl flex justify-between text-sm font-bold"><span>زبان / Language</span><span style="color:var(--p)">FA / EN</span></button><h3 class="font-extrabold text-sm">اعلان‌ها</h3><div id="notifsBox" class="space-y-2"></div></div>
+    </main>
+
+    <nav class="fixed bottom-3 inset-x-3 z-30 h-[72px] max-w-xl mx-auto rounded-3xl bg-white/[0.09] backdrop-blur-2xl ring-1 ring-white/20 flex justify-around items-center px-2 shadow-2xl">
+      <button onclick="switchTab('home')" data-tab="home" class="nav-btn flex-1 py-2 rounded-2xl flex flex-col items-center gap-1 text-[11px] font-bold transition"><svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>خانه</button>
+      <button onclick="switchTab('search')" data-tab="search" class="nav-btn flex-1 py-2 rounded-2xl flex flex-col items-center gap-1 text-[11px] font-bold transition"><svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>جست‌وجو</button>
+      <button onclick="switchTab('list')" data-tab="list" class="nav-btn flex-1 py-2 rounded-2xl flex flex-col items-center gap-1 text-[11px] font-bold transition"><svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>لیست من</button>
+      <button onclick="switchTab('req')" data-tab="req" class="nav-btn flex-1 py-2 rounded-2xl flex flex-col items-center gap-1 text-[11px] font-bold transition"><svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>درخواست</button>
+      <button onclick="switchTab('profile')" data-tab="profile" class="nav-btn flex-1 py-2 rounded-2xl flex flex-col items-center gap-1 text-[11px] font-bold transition"><svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>پروفایل</button>
+    </nav>
+  </div>
+
+  <div id="gateModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-xl flex items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-3xl bg-[#14141C] ring-1 ring-white/20 p-6 space-y-4">
+      <div class="flex justify-between items-center"><h3 class="font-black text-base">پیش‌نیاز تماشا و دانلود</h3><button onclick="$('gateModal').classList.add('hidden')" class="text-xl">✕</button></div>
+      <div id="gateStepAuth" class="space-y-3"><p class="text-xs text-gray-300">برای پخش آنلاین و دانلود رایگان، ابتدا وارد حساب کاربری خود شوید:</p><input id="gEmail" type="email" placeholder="ایمیل" class="w-full rounded-xl bg-black/50 p-3 text-sm" dir="ltr" /><input id="gPass" type="password" placeholder="رمز عبور" class="w-full rounded-xl bg-black/50 p-3 text-sm" dir="ltr" /><div class="flex gap-2"><button onclick="gateAuth(false)" style="background:var(--p)" class="flex-1 py-2.5 rounded-xl text-xs font-bold">ورود</button><button onclick="gateAuth(true)" class="flex-1 py-2.5 rounded-xl text-xs bg-white/10 font-bold">ثبت‌نام</button></div><p id="gMsg" class="text-xs text-amber-400 text-center"></p></div>
+      <div id="gateStepTg" class="hidden space-y-3 text-center"><h4 id="tgTitle" class="font-bold text-sm text-sky-400">عضویت در کانال تلگرام</h4><p class="text-xs text-gray-300">برای دسترسی به پخش و دانلود، لطفاً در کانال تلگرام ما عضو شوید و سپس به برنامه برگردید:</p><button onclick="startTgJoin()" class="w-full py-3 rounded-xl bg-sky-600 font-bold text-xs">عضویت در کانال تلگرام و ادامه</button><p id="tgStatus" class="text-xs text-amber-300"></p></div>
+    </div>
+  </div>
+
+  <div id="detailModal" class="hidden fixed inset-0 z-40 bg-[#07070B] overflow-y-auto">
+    <button onclick="$('detailModal').classList.add('hidden')" class="fixed top-4 right-4 z-50 w-10 h-10 rounded-full bg-black/60 backdrop-blur-md ring-1 ring-white/20 flex items-center justify-center font-bold">✕</button>
+    <div class="relative h-72"><img id="dBg" class="w-full h-full object-cover" /><div class="absolute inset-0 bg-gradient-to-t from-[#07070B] via-[#07070B]/50 to-transparent"></div></div>
+    <div class="px-4 -mt-20 relative z-10 max-w-2xl mx-auto space-y-4 pb-16">
+      <div class="flex gap-4 items-end"><img id="dPoster" class="w-28 h-40 object-cover rounded-2xl ring-2 ring-white/20 shadow-2xl shrink-0 bg-white/5" /><div class="space-y-1.5 pb-1"><h2 id="dName" class="text-xl font-black"></h2><div id="dMeta" class="text-[11px] text-amber-400 font-semibold"></div></div></div>
+      <div id="dGenres" class="flex flex-wrap gap-1.5"></div>
+      <div class="flex flex-wrap gap-2"><button id="dTrailerBtn" class="hidden px-3.5 py-2.5 rounded-xl bg-white/10 ring-1 ring-white/15 text-xs font-bold">پخش تریلر</button><button id="dFavBtn" onclick="toggleFav()" class="bg-white/10 ring-1 ring-white/15 px-4 py-2.5 rounded-xl text-xs font-bold">+ لیست من</button><button onclick="reportBroken()" class="bg-rose-600/20 text-rose-300 px-3.5 py-2.5 rounded-xl text-xs font-bold">گزارش خرابی</button></div>
+      <p id="dDesc" class="text-xs text-gray-300 leading-6"></p>
+      <div id="dCastBox" class="text-xs text-gray-200 space-y-1"></div>
+      <div id="dGalleryBox" class="space-y-2"></div>
+      <div id="dUpdatesBox"></div>
+      <div id="dAudioTabs" class="hidden flex gap-2"><button onclick="S.curAudio='all';renderMovieSources()" class="px-3 py-1.5 rounded-xl bg-white/10 text-xs font-bold">همه</button><button onclick="S.curAudio='dubbed';renderMovieSources()" class="px-3 py-1.5 rounded-xl bg-emerald-600/30 text-emerald-300 text-xs font-bold">دوبله فارسی</button><button onclick="S.curAudio='subbed';renderMovieSources()" class="px-3 py-1.5 rounded-xl bg-amber-600/30 text-amber-300 text-xs font-bold">زیرنویس</button><button onclick="S.curAudio='original';renderMovieSources()" class="px-3 py-1.5 rounded-xl bg-white/10 text-xs font-bold">اورجینال</button></div>
+      <div id="dSourcesBox" class="space-y-2"></div>
+      <div id="dSeasons" class="flex gap-2 overflow-x-auto no-scrollbar pt-1"></div>
+      <div id="dEpisodes" class="space-y-2.5"></div>
+      <div id="dSimilar" class="space-y-2"></div>
+      <div class="pt-4 border-t border-white/10 space-y-3"><h3 class="font-extrabold text-sm">نظرات کاربران</h3><div class="rounded-2xl bg-white/[0.06] ring-1 ring-white/15 p-3 space-y-2"><input id="cAuthor" placeholder="نام شما (اختیاری)" class="w-full rounded-xl bg-black/50 p-2 text-xs" /><textarea id="cBody" rows="2" placeholder="نظر شما..." class="w-full rounded-xl bg-black/50 p-2 text-xs"></textarea><button onclick="postComment()" style="background:var(--p)" class="w-full py-2 rounded-xl text-xs font-bold">ارسال نظر</button></div><div id="dComments" class="space-y-2.5"></div></div>
+    </div>
+  </div>
+
+  <div id="lightboxModal" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 z-50 bg-black/95 flex items-center justify-center p-4"><img id="lbImg" class="max-w-full max-h-full rounded-2xl" /></div>
+
+  <div id="playerModal" class="hidden fixed inset-0 z-50 bg-black flex flex-col justify-center">
+    <div class="flex justify-between items-center p-3"><button onclick="closePlayer()" class="bg-white/15 px-3 py-1.5 rounded-xl text-xs font-bold">بستن</button><button onclick="toggleLandscape()" class="bg-white/15 px-3 py-1.5 rounded-xl text-xs font-bold">تمام‌صفحه افقی</button></div>
+    <div class="relative w-full"><video id="vid" controls playsinline ontimeupdate="onVidTime()" class="w-full max-h-[55vh] bg-black"></video><div id="subBox" class="hidden absolute bottom-12 inset-x-4 text-center text-[15px] bg-black/80 px-3 py-1 rounded-lg pointer-events-none"></div></div>
+    <div class="p-3 space-y-2 overflow-y-auto">
+      <div class="flex justify-center gap-2 flex-wrap"><button onclick="$('vid').currentTime-=10" class="px-3 py-1.5 rounded-lg bg-white/10 text-xs">10s عقب</button><button onclick="$('vid').currentTime+=10" class="px-3 py-1.5 rounded-lg bg-white/10 text-xs">10s جلو</button><button onclick="$('vid').playbackRate=1" class="px-2 py-1 rounded bg-white/10 text-xs">1x</button><button onclick="$('vid').playbackRate=1.5" class="px-2 py-1 rounded bg-white/10 text-xs">1.5x</button><button onclick="$('vid').playbackRate=2" class="px-2 py-1 rounded bg-white/10 text-xs">2x</button></div>
+      <div id="qualBtns" class="flex justify-center gap-1.5 flex-wrap"></div>
+      <div id="subBtns" class="flex justify-center gap-1.5 flex-wrap"></div>
+      <div class="flex justify-center gap-1.5 flex-wrap"><button onclick="setSubStyle(13,null)" class="px-2 py-1 rounded bg-white/10 text-[10px]">زیرنویس ریز</button><button onclick="setSubStyle(16,null)" class="px-2 py-1 rounded bg-white/10 text-[10px]">متوسط</button><button onclick="setSubStyle(20,null)" class="px-2 py-1 rounded bg-white/10 text-[10px]">درشت</button><button onclick="setSubStyle(null,'#fff')" class="px-2 py-1 rounded bg-white/20 text-[10px]">سفید</button><button onclick="setSubStyle(null,'#facc15')" class="px-2 py-1 rounded bg-yellow-500/30 text-yellow-300 text-[10px]">زرد</button></div>
+      <div class="flex justify-center gap-2"><button id="pMxBtn" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-xs font-bold">MX Player</button><button id="pDlBtn" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-xs font-bold">دانلود</button><button id="pNextEpBtn" class="hidden px-3.5 py-2 rounded-xl bg-red-600 text-xs font-bold">قسمت بعدی</button></div>
+    </div>
+  </div>
+  <script src="app.js?v=6"></script>
+</body>
+</html>
