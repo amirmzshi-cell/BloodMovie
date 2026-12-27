@@ -1,0 +1,12 @@
+{
+  "appId": "com.bloodmovie.app",
+  "appName": "BLOODMOVIE",
+  "webDir": "pro",
+  "server": {
+    "url": "https://amirmzshi-cell.github.io/BloodMovie/pro/index.html?v=5",
+    "cleartext": true
+  },
+  "android": {
+    "allowMixedContent": true
+  }
+}
