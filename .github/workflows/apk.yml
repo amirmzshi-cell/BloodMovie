@@ -1,0 +1,123 @@
+name: Build BLOODMOVIE APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - name: Build Android APK
+        run: |
+          npm install
+          npm install -D @capacitor/assets sharp
+          npm rm @capawesome/capacitor-android-edge-to-edge-support @capacitor/status-bar || true
+          sed -i 's/?v=[0-9]*/?v=12/' capacitor.config.json || true
+          npx cap add android
+          npx cap sync android
+          node -e "
+          const fs=require('fs'),sharp=require('sharp');
+          (async()=>{
+            const files=fs.readdirSync('.').filter(f=>/\.(png|jpe?g|webp)$/i.test(f)&&!/^BLOODMOVIE/i.test(f));
+            const src=fs.existsSync('assets/icon-only.png')?'assets/icon-only.png':files[0]; if(!src)return;
+            fs.mkdirSync('assets',{recursive:true});
+            await sharp(src).resize(1024,1024,{fit:'cover'}).png().toFile('assets/icon-only.png');
+            const fg=await sharp(src).resize(760,760,{fit:'cover'}).png().toBuffer();
+            await sharp({create:{width:1024,height:1024,channels:4,background:'#07070B'}}).composite([{input:fg,gravity:'center'}]).png().toFile('assets/icon-foreground.png');
+            await sharp({create:{width:1024,height:1024,channels:4,background:'#07070B'}}).png().toFile('assets/icon-background.png');
+            const sp=await sharp(src).resize(520,520,{fit:'cover'}).png().toBuffer();
+            await sharp({create:{width:2732,height:2732,channels:4,background:'#07070B'}}).composite([{input:sp,gravity:'center'}]).png().toFile('assets/splash.png');
+            fs.copyFileSync('assets/splash.png','assets/splash-dark.png');
+          })();"
+          if [ -f assets/icon-only.png ]; then npx @capacitor/assets generate --android; fi
+          sed -i 's/<\/style>/<item name="android:windowBackground">#07070B<\/item><\/style>/g' android/app/src/main/res/values/styles.xml
+          grep -q usesCleartextTraffic android/app/src/main/AndroidManifest.xml || sed -i 's/<application/<application android:usesCleartextTraffic="true"/' android/app/src/main/AndroidManifest.xml
+          mkdir -p android/app/src/main/res/layout android/app/src/main/res/xml
+          cat << 'EOF' > android/app/src/main/res/layout/blood_widget.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/w_root" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center_vertical" android:padding="12dp" android:background="#0F0F16">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="BLOODMOVIE" android:textColor="#E50914" android:textStyle="bold" android:textSize="14sp" />
+            <TextView android:id="@+id/w_title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="پیشنهاد امروز — برای تماشا لمس کنید" android:textColor="#FFFFFF" android:textSize="12sp" android:maxLines="2" />
+          </LinearLayout>
+          EOF
+          cat << 'EOF' > android/app/src/main/res/xml/blood_widget_info.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android" android:minWidth="220dp" android:minHeight="60dp" android:updatePeriodMillis="86400000" android:initialLayout="@layout/blood_widget" android:resizeMode="horizontal|vertical" android:widgetCategory="home_screen" />
+          EOF
+          grep -q BloodWidget android/app/src/main/AndroidManifest.xml || sed -i 's/<\/application>/<receiver android:name=".BloodWidget" android:exported="true"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"\/><\/intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml\/blood_widget_info"\/><\/receiver><\/application>/' android/app/src/main/AndroidManifest.xml
+          cat << 'EOF' > android/app/src/main/java/com/bloodmovie/app/BloodWidget.java
+          package com.bloodmovie.app;
+          import android.app.PendingIntent;import android.appwidget.AppWidgetManager;import android.appwidget.AppWidgetProvider;
+          import android.content.Context;import android.content.Intent;import android.content.SharedPreferences;import android.widget.RemoteViews;
+          public class BloodWidget extends AppWidgetProvider {
+            @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
+              SharedPreferences sp = c.getSharedPreferences("BloodPrefs", Context.MODE_PRIVATE);
+              String t = sp.getString("widget_title", "پیشنهاد امروز — لمس کنید");
+              for (int id : ids) {
+                RemoteViews rv = new RemoteViews(c.getPackageName(), R.layout.blood_widget);
+                rv.setTextViewText(R.id.w_title, t);
+                PendingIntent pi = PendingIntent.getActivity(c, 0, new Intent(c, MainActivity.class), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                rv.setOnClickPendingIntent(R.id.w_root, pi); m.updateAppWidget(id, rv);
+              }
+            }
+          }
+          EOF
+          cat << 'EOF' > android/app/src/main/java/com/bloodmovie/app/MainActivity.java
+          package com.bloodmovie.app;
+          import android.appwidget.AppWidgetManager;import android.content.ComponentName;import android.content.Context;
+          import android.content.Intent;import android.media.AudioManager;import android.net.Uri;import android.os.Bundle;
+          import android.view.HapticFeedbackConstants;import android.view.WindowManager;import android.webkit.JavascriptInterface;import android.webkit.WebSettings;
+          import androidx.core.graphics.Insets;import androidx.core.view.ViewCompat;import androidx.core.view.WindowCompat;
+          import androidx.core.view.WindowInsetsCompat;import androidx.core.view.WindowInsetsControllerCompat;import com.getcapacitor.BridgeActivity;
+          public class MainActivity extends BridgeActivity {
+            private int safeTopDp = 34;
+            @Override public void onCreate(Bundle savedInstanceState) {
+              super.onCreate(savedInstanceState);
+              getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE);
+              getWindow().getDecorView().setBackgroundColor(0xFF07070B);
+              ViewCompat.setOnApplyWindowInsetsListener(getWindow().getDecorView(), (v, insets) -> {
+                Insets bars = insets.getInsets(WindowInsetsCompat.Type.statusBars() | WindowInsetsCompat.Type.displayCutout());
+                safeTopDp = Math.max(14, Math.round(bars.top / getResources().getDisplayMetrics().density));
+                return insets;
+              });
+              hideSystemUI();
+              if (this.bridge != null && this.bridge.getWebView() != null) {
+                WebSettings ws = this.bridge.getWebView().getSettings();
+                ws.setDomStorageEnabled(true); ws.setDatabaseEnabled(true); ws.setCacheMode(WebSettings.LOAD_DEFAULT);
+                this.bridge.getWebView().setBackgroundColor(0xFF07070B);
+                this.bridge.getWebView().addJavascriptInterface(new Object() {
+                  @JavascriptInterface public int getSafeTop() { return safeTopDp; }
+                  @JavascriptInterface public void vibrate() { runOnUiThread(() -> getWindow().getDecorView().performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)); }
+                  @JavascriptInterface public void openExternal(String url) { runOnUiThread(() -> { try { Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url)); i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); startActivity(i); } catch (Exception ignored) {} }); }
+                  @JavascriptInterface public void setWidgetTitle(String title) {
+                    getSharedPreferences("BloodPrefs", Context.MODE_PRIVATE).edit().putString("widget_title", title).apply();
+                    Intent i = new Intent(MainActivity.this, BloodWidget.class); i.setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE);
+                    int[] ids = AppWidgetManager.getInstance(getApplication()).getAppWidgetIds(new ComponentName(getApplication(), BloodWidget.class));
+                    i.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids); sendBroadcast(i);
+                  }
+                  @JavascriptInterface public void setBrightness(float l) { runOnUiThread(() -> { WindowManager.LayoutParams lp = getWindow().getAttributes(); lp.screenBrightness = Math.max(0.05f, Math.min(1f, l)); getWindow().setAttributes(lp); }); }
+                  @JavascriptInterface public int adjustVolume(int d) { AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE); if (am == null) return 50; am.adjustStreamVolume(AudioManager.STREAM_MUSIC, d > 0 ? AudioManager.ADJUST_RAISE : AudioManager.ADJUST_LOWER, 0); int c = am.getStreamVolume(AudioManager.STREAM_MUSIC), m = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC); return m > 0 ? Math.round((c * 100f) / m) : 50; }
+                }, "BloodNative");
+              }
+            }
+            @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) hideSystemUI(); }
+            private void hideSystemUI() { WindowCompat.setDecorFitsSystemWindows(getWindow(), false); WindowInsetsControllerCompat c = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView()); if (c != null) { c.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE); c.hide(WindowInsetsCompat.Type.systemBars()); } }
+          }
+          EOF
+          cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+      - name: Publish APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk BLOODMOVIE.apk
+          gh release upload v1.0 BLOODMOVIE.apk --clobber || gh release create v1.0 BLOODMOVIE.apk --title "BLOODMOVIE APK" --notes "Android APK"
