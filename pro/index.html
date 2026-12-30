@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" class="dark">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>BLOOD MOVIE</title>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root{--p:#E50914;--safe-top:14px;--glass-bg:rgba(255,255,255,0.06);}
+    body{font-family:'Vazirmatn',sans-serif;background:#07070B;color:#fff;margin:0;user-select:none;overflow-x:hidden;font-variant-numeric:lining-nums;}
+    video{transform:translateZ(0);background:#000;}
+    .hidden{display:none!important;} .no-scrollbar::-webkit-scrollbar{display:none;}
+    .glass-card{background:var(--glass-bg);border:1px solid rgba(255,255,255,0.14);box-shadow:0 8px 24px rgba(0,0,0,0.4);}
+    @keyframes float1{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(-25px,35px,0)}}
+    @keyframes float2{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(30px,-25px,0)}}
+    @keyframes logoMotion{0%{transform:scale(0.65) rotate(-6deg);opacity:0}60%{transform:scale(1.06) rotate(2deg);opacity:1}100%{transform:scale(1) rotate(0);opacity:1}}
+    @keyframes spinHalo{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}
+    .orb1{animation:float1 10s ease-in-out infinite;} .orb2{animation:float2 13s ease-in-out infinite;}
+  </style>
+  <script src="https://cdn.tailwindcss.com" async></script>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1" async></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3/dist/jszip.min.js" async></script>
+</head>
+<body class="min-h-screen pb-28 relative">
+  <div id="motionIntro" style="position:fixed;inset:0;z-index:120;background:#07070B;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .45s">
+    <div style="position:relative;width:118px;height:118px;display:flex;align-items:center;justify-content:center;margin-bottom:16px">
+      <div style="position:absolute;inset:0;border-radius:32px;background:conic-gradient(from 0deg,#E50914,transparent 40%,#f59e0b,transparent 85%,#E50914);animation:spinHalo 3s linear infinite;padding:3px"></div>
+      <img src="https://cdn.imgurl.ir/uploads/k734852_.jpg" style="position:relative;width:108px;height:108px;border-radius:28px;object-fit:cover;animation:logoMotion 1.2s ease-out forwards;background:#111" />
+    </div>
+    <div style="font-size:26px;font-weight:900;letter-spacing:3px;color:#E50914">BLOOD MOVIE</div>
+    <div style="font-size:11px;color:#9CA3AF;margin-top:6px">سینمای اختصاصی شما</div>
+  </div>
+  <div id="appRoot"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onerror="var s=document.createElement('script');s.src='https://unpkg.com/@supabase/supabase-js@2';document.head.appendChild(s);"></script>
+  <script>
+    setTimeout(()=>{const m=document.getElementById('motionIntro');if(m){m.style.opacity='0';setTimeout(()=>m.remove(),450);}},1600);
+    const ld=(s,c)=>{const e=document.createElement('script');e.src=s;e.onload=c;document.body.appendChild(e);};
+    ld('u0a.js?v=40',()=>ld('u0b.js?v=40',()=>ld('u0c.js?v=40',()=>ld('a1.js?v=40',()=>ld('a2.js?v=40',()=>ld('a3.js?v=40',()=>ld('a4a.js?v=40',()=>ld('a4b.js?v=40',()=>ld('sub.js?v=40',()=>ld('a5.js?v=40',()=>{}))))))))));
+  </script>
+</body>
+</html>
