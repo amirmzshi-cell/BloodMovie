@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" class="dark">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BLOOD MOVIE ADMIN v6</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>body{font-family:sans-serif;background:#09090D;color:#fff;font-variant-numeric:lining-nums;}</style>
+</head>
+<body class="min-h-screen">
+  <div id="root"></div>
+  <script>
+    const files=['p0a.js?v=45','p0b.js?v=45','p0c.js?v=45','p0d.js?v=45','p1.js?v=45','p2.js?v=45','p3.js?v=45','p4.js?v=45'];
+    Promise.all(files.map(f=>fetch(f).then(r=>r.text()))).then(arr=>arr.forEach(c=>eval(c)));
+  </script>
+</body>
+</html>
