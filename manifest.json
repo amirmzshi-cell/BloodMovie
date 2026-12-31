@@ -1,0 +1,8 @@
+{
+  "name": "BLOOD MOVIE",
+  "short_name": "BLOOD MOVIE",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#07070B",
+  "theme_color": "#E50914"
+}
